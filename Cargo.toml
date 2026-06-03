@@ -1,0 +1,24 @@
+[package]
+name = "gpui-bevy-demo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone workspace so cargo does not walk up into the container dir.
+[workspace]
+
+[dependencies]
+# GPUI from the local wgpu fork (wgpu 27, vulkan). The wgpu renderer is behind
+# the `windows-wgpu` feature and selected at runtime via GPUI_RENDERER=wgpu.
+gpui = { path = "../zed/crates/gpui", features = ["windows-wgpu"] }
+
+# Bevy 0.18 also targets crates.io wgpu 27, so cargo unifies the two onto a
+# single wgpu crate instance — the prerequisite for sharing a wgpu device.
+# Bevy hard-enables the wgpu `dx12` feature; this fresh workspace has no `trash`
+# dep forcing `windows` 0.56, so gpu-allocator resolves to `windows` 0.58 and
+# matches wgpu-hal's dx12 backend.
+bevy = { version = "0.18", default-features = false, features = [
+    "bevy_core_pipeline",
+    "bevy_pbr",
+    "bevy_asset",
+] }
