@@ -8,9 +8,16 @@ publish = false
 [workspace]
 
 [dependencies]
-# GPUI from the local wgpu fork (wgpu 27, vulkan). The wgpu renderer is behind
-# the `windows-wgpu` feature and selected at runtime via GPUI_RENDERER=wgpu.
-gpui = { path = "../zed/crates/gpui", features = ["windows-wgpu"] }
+# GPUI core, for types (App, Window, WindowOptions, SharedWgpu, ...).
+gpui = { path = "../zed/crates/gpui" }
+
+# The platform convenience crate actually constructs the OS window + renderer.
+# `windows-wgpu` selects the wgpu renderer (DX12/Vulkan, runtime GPUI_RENDERER=wgpu)
+# and transitively turns on `gpui/wgpu`, which exposes `Window::wgpu_shared()`.
+gpui_platform = { path = "../zed/crates/gpui_platform", features = [
+    "windows-wgpu",
+    "font-kit",
+] }
 
 # Bevy 0.18 also targets crates.io wgpu 27, so cargo unifies the two onto a
 # single wgpu crate instance — the prerequisite for sharing a wgpu device.
@@ -21,4 +28,18 @@ bevy = { version = "0.18", default-features = false, features = [
     "bevy_core_pipeline",
     "bevy_pbr",
     "bevy_asset",
+    # `bevy_pbr` pulls render/camera/light/core_pipeline umbrella features, but
+    # not these — needed for the `bevy::mesh` / `bevy::image` module paths.
+    "bevy_mesh",
+    "bevy_image",
+    # Registers window message/event types that headless render systems read
+    # (WindowResized, etc.). Does NOT pull winit — we add WindowPlugin with no
+    # primary window for a truly headless setup.
+    "bevy_window",
 ] }
+
+[dependencies.wgpu]
+# Match the wgpu instance gpui_wgpu/bevy resolve to, so texture/buffer types
+# used for the shared render target and readback are the same crate version.
+version = "27"
+default-features = false
